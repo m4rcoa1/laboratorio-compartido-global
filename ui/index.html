@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Compartido Global</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ============================ INICIO DE SESIÓN ============================ -->
+  <div id="view-login" class="login-screen">
+    <div class="login-blob login-blob--a"></div>
+    <div class="login-blob login-blob--b"></div>
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="logo-mark">🔬</span>
+        <div>
+          <h1>Laboratorio Compartido Global</h1>
+          <p>Administración compartida de equipos, proyectos y simulaciones</p>
+        </div>
+      </div>
+
+      <form id="login-form" autocomplete="off">
+        <label for="login-correo">Correo</label>
+        <input id="login-correo" type="email" placeholder="usuario@lab.org" value="vanesa@lab.org" />
+
+        <label for="login-clave">Contraseña</label>
+        <input id="login-clave" type="password" placeholder="••••••" value="demo123" />
+
+        <button type="submit" class="btn btn--primary btn--block btn--lg">Entrar</button>
+        <p id="login-error" class="error" hidden></p>
+      </form>
+
+      <details class="login-hint" open>
+        <summary>Usuarios de prueba (clic para entrar)</summary>
+        <div class="demo-users">
+          <button class="demo-user" data-correo="vanesa@lab.org">
+            <span class="avatar avatar--sm">V</span><div><strong>Vanesa</strong><span>Responsable · México</span></div>
+          </button>
+          <button class="demo-user" data-correo="marco@lab.org">
+            <span class="avatar avatar--sm">M</span><div><strong>Marco</strong><span>Investigador · México</span></div>
+          </button>
+          <button class="demo-user" data-correo="luis@lab.org">
+            <span class="avatar avatar--sm">L</span><div><strong>Luis</strong><span>Investigador · México</span></div>
+          </button>
+          <button class="demo-user" data-correo="alejandra@lab.org">
+            <span class="avatar avatar--sm">A</span><div><strong>Alejandra</strong><span>Investigadora · México</span></div>
+          </button>
+          <button class="demo-user" data-correo="resp.cl@lab.org">
+            <span class="avatar avatar--sm">C</span><div><strong>Responsable</strong><span>Responsable · Chile</span></div>
+          </button>
+          <button class="demo-user" data-correo="resp.es@lab.org">
+            <span class="avatar avatar--sm">E</span><div><strong>Responsable</strong><span>Responsable · España</span></div>
+          </button>
+          <button class="demo-user" data-correo="hector@lab.org">
+            <span class="avatar avatar--sm">H</span><div><strong>Héctor</strong><span>Cliente · consorcio</span></div>
+          </button>
+          <button class="demo-user" data-correo="mario@lab.org">
+            <span class="avatar avatar--sm">M</span><div><strong>Mario</strong><span>Docente</span></div>
+          </button>
+        </div>
+        <p class="login-hint__pass">Contraseña: <code>demo123</code></p>
+      </details>
+    </div>
+  </div>
+
+  <!-- ============================ APLICACIÓN ============================ -->
+  <div id="view-app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <span class="logo-mark logo-mark--sm">🔬</span>
+        <span>LCG</span>
+      </div>
+
+      <nav class="nav">
+        <button class="nav__item active" data-view="inicio"><i class="ico" data-icon="home"></i><span>Inicio</span></button>
+        <button class="nav__item" data-view="catalogo"><i class="ico" data-icon="grid"></i><span>Catálogo</span></button>
+        <button class="nav__item" data-view="reservas"><i class="ico" data-icon="calendar"></i><span>Reservaciones</span></button>
+        <button class="nav__item" data-view="simulacion"><i class="ico" data-icon="activity"></i><span>Simulación</span></button>
+        <button class="nav__item" data-view="proyectos"><i class="ico" data-icon="folder"></i><span>Proyectos</span></button>
+        <button class="nav__item" data-view="uso"><i class="ico" data-icon="clock"></i><span>Uso efectivo</span></button>
+        <button class="nav__item" data-view="reportes"><i class="ico" data-icon="chart"></i><span>Reportes</span></button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="user-card">
+          <span class="avatar" id="user-avatar">V</span>
+          <div class="user-card__meta">
+            <strong id="user-name">—</strong>
+            <span id="user-rol">—</span>
+          </div>
+        </div>
+        <button id="btn-logout" class="btn btn--ghost btn--block">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="view-title">Inicio</h2>
+          <p id="view-subtitle" class="topbar__sub"></p>
+        </div>
+        <div class="topbar__right">
+          <span class="topbar__chip" id="topbar-date"></span>
+          <button class="theme-toggle" id="theme-toggle" title="Cambiar tema"></button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- ======================= INICIO / DASHBOARD ======================= -->
+        <section id="view-inicio" class="view active">
+          <div class="hero">
+            <div>
+              <h3 id="dash-greeting">Hola 👋</h3>
+              <p>Este es el estado actual del laboratorio compartido.</p>
+            </div>
+            <div class="hero__actions">
+              <button class="btn btn--primary" data-goto="reservas"><i class="ico" data-icon="calendar"></i>Nueva reserva</button>
+              <button class="btn btn--soft" data-goto="simulacion"><i class="ico" data-icon="activity"></i>Simular</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-card__icon" style="--c:var(--c-indigo)"><i class="ico" data-icon="grid"></i></span>
+              <div>
+                <span class="stat-card__value" id="stat-equipos">—</span>
+                <span class="stat-card__label">Equipos disponibles</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card__icon" style="--c:var(--c-amber)"><i class="ico" data-icon="calendar"></i></span>
+              <div>
+                <span class="stat-card__value" id="stat-reservas">—</span>
+                <span class="stat-card__label">Reservas activas</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card__icon" style="--c:var(--c-sky)"><i class="ico" data-icon="folder"></i></span>
+              <div>
+                <span class="stat-card__value" id="stat-proyectos">—</span>
+                <span class="stat-card__label">Proyectos activos</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-card__icon" style="--c:var(--c-green)"><i class="ico" data-icon="clock"></i></span>
+              <div>
+                <span class="stat-card__value" id="stat-horas">—</span>
+                <span class="stat-card__label">Horas de uso totales</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel" id="panel-reservas-recientes">
+              <div class="panel__head">
+                <h3>Reservas recientes</h3>
+                <button class="btn btn--link" data-goto="reservas">Ver todas</button>
+              </div>
+              <table class="table">
+                <thead><tr><th>Equipo</th><th>Solicitante</th><th>Estado</th><th>Inicio</th></tr></thead>
+                <tbody id="dash-reservas-body"></tbody>
+              </table>
+            </div>
+            <div class="panel">
+              <div class="panel__head"><h3>Flujo de la primera demo</h3></div>
+              <ol class="steps">
+                <li>El investigador reserva un equipo de otra sede.</li>
+                <li>El responsable confirma la reserva.</li>
+                <li>Un participante autorizado ejecuta la simulación.</li>
+                <li>El responsable registra el uso efectivo.</li>
+                <li>El uso aparece en el reporte de la institución dueña.</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================== CATÁLOGO =========================== -->
+        <section id="view-catalogo" class="view">
+          <div class="panel__intro">
+            <h3>Catálogo de equipos</h3>
+            <p>Los 6 equipos del consorcio (2 por institución). Cualquier investigador con sesión iniciada puede consultarlos y su disponibilidad.</p>
+          </div>
+          <div class="grid" id="catalogo-grid"></div>
+        </section>
+
+        <!-- ========================= RESERVACIONES ========================= -->
+        <section id="view-reservas" class="view">
+          <div class="panel">
+            <div class="panel__head">
+              <h3>Reservaciones</h3>
+              <button class="btn btn--primary" id="btn-nueva-reserva"><i class="ico" data-icon="plus"></i>Nueva reserva</button>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>Equipo</th><th>Proyecto</th><th>Solicitante</th><th>Estado</th><th>Inicio (UTC)</th><th>Fin (UTC)</th><th></th></tr>
+              </thead>
+              <tbody id="reservas-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =========================== SIMULACIÓN =========================== -->
+        <section id="view-simulacion" class="view">
+          <div class="panel">
+            <div class="panel__head"><h3>Motor de simulación</h3></div>
+            <p class="formula">Cf = C0 × (1 + r/100)<sup>t</sup></p>
+            <form id="simulacion-form" class="form-grid">
+              <label>C0 <span class="unit">unidades</span>
+                <input id="sim-c0" type="number" min="0" step="any" value="100" />
+              </label>
+              <label>r <span class="unit">%</span>
+                <input id="sim-r" type="number" min="0" max="100" step="any" value="10" />
+              </label>
+              <label>t <span class="unit">días (0–3650)</span>
+                <input id="sim-t" type="number" min="0" max="3650" step="1" value="2" />
+              </label>
+              <button type="submit" class="btn btn--primary">Calcular</button>
+            </form>
+            <p id="sim-result" class="msg"></p>
+          </div>
+
+          <div class="panel">
+            <div class="panel__head"><h3>Casos de referencia oficiales</h3></div>
+            <table class="table">
+              <thead><tr><th>C0</th><th>r (%)</th><th>t (días)</th><th>Esperado</th><th>Calculado</th><th></th></tr></thead>
+              <tbody id="sim-casos-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================ PROYECTOS ============================ -->
+        <section id="view-proyectos" class="view">
+          <div class="panel">
+            <div class="panel__head"><h3>Proyectos</h3></div>
+            <table class="table">
+              <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th>Participantes</th><th></th></tr></thead>
+              <tbody id="proyectos-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =========================== USO EFECTIVO =========================== -->
+        <section id="view-uso" class="view">
+          <div class="panel">
+            <div class="panel__head">
+              <h3>Uso efectivo</h3>
+              <button class="btn btn--primary" id="btn-registrar-uso"><i class="ico" data-icon="plus"></i>Registrar uso</button>
+            </div>
+            <p class="lead">Solo el <strong>responsable del equipo</strong> registra el uso, con la hora real de inicio y fin. Una reserva Confirmada por sí sola no cuenta como uso.</p>
+            <table class="table">
+              <thead><tr><th>Equipo</th><th>Institución dueña</th><th>Registrado por</th><th>Inicio</th><th>Fin</th><th>Horas</th></tr></thead>
+              <tbody id="usos-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================ REPORTES ============================ -->
+        <section id="view-reportes" class="view">
+          <div class="panel">
+            <div class="panel__head"><h3>Uso por institución (dueña del equipo)</h3></div>
+            <p class="lead">Número de usos registrados y horas totales, atribuidos a la institución dueña del equipo.</p>
+            <div id="reporte-barras"></div>
+            <table class="table">
+              <thead><tr><th>Institución</th><th>País</th><th>Usos</th><th>Horas totales</th></tr></thead>
+              <tbody id="reporte-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================ MODALES ============================ -->
+  <div class="modal" id="modal-reserva" hidden>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3>Nueva solicitud de reserva</h3>
+        <button class="modal__close" data-close>✕</button>
+      </div>
+      <form id="reserva-form" class="form-stack">
+        <label>Equipo
+          <select id="reserva-equipo"></select>
+        </label>
+        <label>Proyecto
+          <select id="reserva-proyecto"></select>
+        </label>
+        <div class="form-grid">
+          <label>Inicio (UTC)<input id="reserva-inicio" type="datetime-local" /></label>
+          <label>Fin (UTC)<input id="reserva-fin" type="datetime-local" /></label>
+        </div>
+        <p id="reserva-msg" class="msg"></p>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn btn--primary">Solicitar reserva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-uso" hidden>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3>Registrar uso efectivo</h3>
+        <button class="modal__close" data-close>✕</button>
+      </div>
+      <form id="uso-form" class="form-stack">
+        <label>Equipo
+          <select id="uso-equipo"></select>
+        </label>
+        <div class="form-grid">
+          <label>Inicio real<input id="uso-inicio" type="datetime-local" /></label>
+          <label>Fin real<input id="uso-fin" type="datetime-local" /></label>
+        </div>
+        <p id="uso-msg" class="msg"></p>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn btn--primary">Registrar uso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Entorno virtual (se crea con run.sh)
+.venv/
+
+# Base de datos local (se genera automáticamente al ejecutar)
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
