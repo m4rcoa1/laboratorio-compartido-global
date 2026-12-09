@@ -194,7 +194,7 @@
             </div>
             <table class="table">
               <thead>
-                <tr><th>Equipo</th><th>Proyecto</th><th>Solicitante</th><th>Estado</th><th>Inicio (UTC)</th><th>Fin (UTC)</th><th></th></tr>
+                <tr><th>Equipo</th><th>Proyecto</th><th>Solicitante</th><th>Estado</th><th>Inicio (UTC y sedes)</th><th>Fin (UTC y sedes)</th><th></th></tr>
               </thead>
               <tbody id="reservas-body"></tbody>
             </table>
@@ -207,6 +207,9 @@
             <div class="panel__head"><h3>Motor de simulación</h3></div>
             <p class="formula">Cf = C0 × (1 + r/100)<sup>t</sup></p>
             <form id="simulacion-form" class="form-grid">
+              <label>Reserva confirmada
+                <select id="sim-reserva"></select>
+              </label>
               <label>C0 <span class="unit">unidades</span>
                 <input id="sim-c0" type="number" min="0" step="any" value="100" />
               </label>
@@ -219,6 +222,14 @@
               <button type="submit" class="btn btn--primary">Calcular</button>
             </form>
             <p id="sim-result" class="msg"></p>
+          </div>
+
+          <div class="panel">
+            <div class="panel__head"><h3>Ejecuciones guardadas</h3></div>
+            <table class="table">
+              <thead><tr><th>Fecha (UTC)</th><th>Proyecto</th><th>Reserva</th><th>Usuario</th><th>C0</th><th>r (%)</th><th>t</th><th>Cf</th></tr></thead>
+              <tbody id="sim-historial-body"></tbody>
+            </table>
           </div>
 
           <div class="panel">
@@ -250,7 +261,7 @@
             </div>
             <p class="lead">Solo el <strong>responsable del equipo</strong> registra el uso, con la hora real de inicio y fin. Una reserva Confirmada por sí sola no cuenta como uso.</p>
             <table class="table">
-              <thead><tr><th>Equipo</th><th>Institución dueña</th><th>Registrado por</th><th>Inicio</th><th>Fin</th><th>Horas</th></tr></thead>
+              <thead><tr><th>Reserva</th><th>Equipo</th><th>Institución dueña</th><th>Registrado por</th><th>Inicio</th><th>Fin</th><th>Horas</th></tr></thead>
               <tbody id="usos-body"></tbody>
             </table>
           </div>
@@ -306,17 +317,36 @@
         <button class="modal__close" data-close>✕</button>
       </div>
       <form id="uso-form" class="form-stack">
-        <label>Equipo
-          <select id="uso-equipo"></select>
+        <label>Reserva confirmada
+          <select id="uso-reserva"></select>
         </label>
         <div class="form-grid">
-          <label>Inicio real<input id="uso-inicio" type="datetime-local" /></label>
-          <label>Fin real<input id="uso-fin" type="datetime-local" /></label>
+          <label>Inicio real (UTC)<input id="uso-inicio" type="datetime-local" /></label>
+          <label>Fin real (UTC)<input id="uso-fin" type="datetime-local" /></label>
         </div>
         <p id="uso-msg" class="msg"></p>
         <div class="modal__foot">
           <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
           <button type="submit" class="btn btn--primary">Registrar uso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-rechazo" hidden>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3>Rechazar reserva</h3>
+        <button class="modal__close" data-close>✕</button>
+      </div>
+      <form id="rechazo-form" class="form-stack">
+        <label>Motivo del rechazo
+          <input id="rechazo-motivo" type="text" maxlength="200" />
+        </label>
+        <p id="rechazo-msg" class="msg"></p>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn btn--primary">Rechazar</button>
         </div>
       </form>
     </div>

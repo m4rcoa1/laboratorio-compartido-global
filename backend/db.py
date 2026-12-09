@@ -71,12 +71,15 @@ CREATE TABLE IF NOT EXISTS reservas (
     proyecto_id    INTEGER NOT NULL REFERENCES proyectos(id),
     solicitante_id INTEGER NOT NULL REFERENCES usuarios(id),
     estado         TEXT NOT NULL DEFAULT 'Pendiente'
-                   CHECK (estado IN ('Pendiente','Confirmada','Cancelada')),
+                   CHECK (estado IN ('Pendiente','Confirmada','Cancelada','Rechazada')),
     inicio_utc     TEXT NOT NULL,
     fin_utc        TEXT NOT NULL,
     confirmada_por INTEGER REFERENCES usuarios(id),
     cancelada_por  INTEGER REFERENCES usuarios(id),
     cancelada_en   TEXT,
+    rechazada_por  INTEGER REFERENCES usuarios(id),
+    rechazada_en   TEXT,
+    motivo_rechazo TEXT,
     creada_en      TEXT NOT NULL
 );
 
@@ -291,9 +294,10 @@ def listar_reservas() -> list[dict]:
     with _connect() as conn:
         rows = conn.execute(
             "SELECT r.*, e.nombre AS equipo, e.responsable_id AS equipo_responsable_id, "
-            "       p.nombre AS proyecto, u.nombre AS solicitante "
+            "       p.nombre AS proyecto, u.nombre AS solicitante, i.zona_horaria "
             "FROM reservas r "
             "JOIN equipos e ON e.id = r.equipo_id "
+            "JOIN instituciones i ON i.id = e.institucion_id "
             "JOIN proyectos p ON p.id = r.proyecto_id "
             "JOIN usuarios u ON u.id = r.solicitante_id "
             "ORDER BY r.inicio_utc"
@@ -443,11 +447,49 @@ def cerrar_proyecto(proyecto_id: int) -> None:
         conn.execute("UPDATE proyectos SET estado = 'Cerrado' WHERE id = ?", (proyecto_id,))
 
 
-def registrar_uso(equipo_id: int, registrado_por: int, inicio: str, fin: str, horas: float) -> int:
+def registrar_uso(equipo_id: int, reserva_id: int, registrado_por: int, inicio: str, fin: str, horas: float) -> int:
     with _connect() as conn:
         cur = conn.execute(
             "INSERT INTO usos (equipo_id, reserva_id, registrado_por, inicio, fin, horas, registrado_en) "
-            "VALUES (?, NULL, ?, ?, ?, ?, ?)",
-            (equipo_id, registrado_por, inicio, fin, horas, _utc(datetime.now(timezone.utc))),
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (equipo_id, reserva_id, registrado_por, inicio, fin, horas, _utc(datetime.now(timezone.utc))),
         )
         return cur.lastrowid
+
+
+def rechazar_reserva(reserva_id: int, rechazado_por: int, motivo: str) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE reservas SET estado = 'Rechazada', rechazada_por = ?, rechazada_en = ?, motivo_rechazo = ? "
+            "WHERE id = ?",
+            (rechazado_por, _utc(datetime.now(timezone.utc)), motivo, reserva_id),
+        )
+
+
+def guardar_simulacion(proyecto_id, reserva_id, usuario_id, c0, r, t, resultado) -> int:
+    with _connect() as conn:
+        cur = conn.execute(
+            "INSERT INTO simulaciones (proyecto_id, reserva_id, ejecutada_por, c0, r, t, resultado, ejecutada_en) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (proyecto_id, reserva_id, usuario_id, c0, r, t, resultado, _utc(datetime.now(timezone.utc))),
+        )
+        return cur.lastrowid
+
+
+def listar_simulaciones() -> list[dict]:
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT s.*, p.nombre AS proyecto, u.nombre AS usuario, e.nombre AS equipo "
+            "FROM simulaciones s "
+            "JOIN proyectos p ON p.id = s.proyecto_id "
+            "JOIN usuarios u ON u.id = s.ejecutada_por "
+            "LEFT JOIN reservas r ON r.id = s.reserva_id "
+            "LEFT JOIN equipos e ON e.id = r.equipo_id "
+            "ORDER BY s.id DESC"
+        ).fetchall()
+    return _dicts(rows)
+
+
+def reserva_tiene_uso(reserva_id: int) -> bool:
+    with _connect() as conn:
+        return conn.execute("SELECT 1 FROM usos WHERE reserva_id = ?", (reserva_id,)).fetchone() is not None

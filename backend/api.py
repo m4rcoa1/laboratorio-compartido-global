@@ -81,7 +81,33 @@ class Api:
     # --------------------------- Reservaciones -----------------------------
 
     def listar_reservas(self) -> list[dict]:
-        return db.listar_reservas()
+        reservas = db.listar_reservas()
+        sedes = db.listar_instituciones()
+        for r in reservas:
+            for campo in ("inicio", "fin"):
+                utc = datetime.fromisoformat(r[f"{campo}_utc"])
+                r[f"{campo}_sedes"] = [
+                    f"{s['pais']}: {utc.astimezone(ZoneInfo(s['zona_horaria'])):%d/%m %H:%M}" for s in sedes
+                ]
+            r["inicio_local"] = a_local(r["inicio_utc"], r["zona_horaria"])
+            r["fin_local"] = a_local(r["fin_utc"], r["zona_horaria"])
+        return reservas
+
+    def rechazar_reserva(self, reserva_id: int, usuario_id: int, motivo: str) -> dict:
+        """Rechaza una reserva Pendiente. Solo el responsable, con motivo obligatorio."""
+        reserva = db.get_reserva(reserva_id)
+        if reserva is None:
+            return {"ok": False, "error": "La reserva no existe."}
+        equipo = db.get_equipo(reserva["equipo_id"])
+        if equipo["responsable_id"] != usuario_id:
+            return {"ok": False, "error": "Solo el responsable del equipo puede rechazar la reserva."}
+        if reserva["estado"] != "Pendiente":
+            return {"ok": False, "error": "Solo se puede rechazar una reserva Pendiente."}
+        motivo = (motivo or "").strip()
+        if not motivo:
+            return {"ok": False, "error": "Escribe el motivo del rechazo."}
+        db.rechazar_reserva(reserva_id, usuario_id, motivo)
+        return {"ok": True}
 
     def crear_reserva(self, data: dict) -> dict:
         """Crea una solicitud de reserva en estado Pendiente.
@@ -149,8 +175,8 @@ class Api:
         reserva = db.get_reserva(reserva_id)
         if reserva is None:
             return {"ok": False, "error": "La reserva no existe."}
-        if reserva["estado"] == "Cancelada":
-            return {"ok": False, "error": "La reserva ya está cancelada."}
+        if reserva["estado"] in ("Cancelada", "Rechazada"):
+            return {"ok": False, "error": f"La reserva ya está {reserva['estado'].lower()}."}
 
         equipo = db.get_equipo(reserva["equipo_id"])
         if usuario_id not in (reserva["solicitante_id"], equipo["responsable_id"]):
@@ -200,6 +226,30 @@ class Api:
             "formula": "Cf = C0 × (1 + r/100)^t",
         }
 
+    def ejecutar_simulacion(self, data: dict) -> dict:
+        """Calcula y guarda la ejecución ligada a proyecto, reserva y usuario."""
+        try:
+            usuario_id = int(data["usuario_id"])
+            reserva_id = int(data["reserva_id"])
+            c0, r, t = float(data["c0"]), float(data["r"]), int(data["t"])
+        except (KeyError, TypeError, ValueError):
+            return {"ok": False, "error": "Selecciona una reserva Confirmada y llena C0, r y t."}
+        reserva = db.get_reserva(reserva_id)
+        if reserva is None or reserva["estado"] != "Confirmada":
+            return {"ok": False, "error": "La simulación requiere una reserva Confirmada."}
+        proyecto = db.get_proyecto(reserva["proyecto_id"])
+        if proyecto["estado"] != "Activo":
+            return {"ok": False, "error": "El proyecto no está Activo."}
+        if not db.es_participante_autorizado(proyecto["id"], usuario_id):
+            return {"ok": False, "error": "Solo un participante autorizado del proyecto puede simular."}
+        res = self.simular(c0, r, t)
+        if res["ok"]:
+            db.guardar_simulacion(proyecto["id"], reserva_id, usuario_id, c0, r, t, res["resultado"])
+        return res
+
+    def listar_simulaciones(self) -> list[dict]:
+        return db.listar_simulaciones()
+
     def casos_referencia(self) -> list[dict]:
         """Casos de validación oficiales del motor (minuta)."""
         from .config import CASOS_REFERENCIA
@@ -243,7 +293,7 @@ class Api:
         por sí sola NO cuenta como uso."""
         try:
             registrado_por = int(data["registrado_por"])
-            equipo_id = int(data["equipo_id"])
+            reserva_id = int(data["reserva_id"])
             inicio = parse_utc(data["inicio"])
             fin = parse_utc(data["fin"])
         except (KeyError, TypeError, ValueError) as e:
@@ -252,15 +302,26 @@ class Api:
         if fin <= inicio:
             return {"ok": False, "error": "La hora de fin debe ser posterior a la de inicio."}
 
+        ahora = datetime.now(timezone.utc)
+        if fin > ahora:
+            return {"ok": False, "error": "No se puede registrar uso con fecha futura (horas en UTC)."}
+
+        reserva = db.get_reserva(reserva_id)
+        if reserva is None or reserva["estado"] != "Confirmada":
+            return {"ok": False, "error": "El uso debe vincularse a una reserva Confirmada."}
+        if datetime.fromisoformat(reserva["inicio_utc"]) > ahora:
+            return {"ok": False, "error": "La reserva todavía no comienza."}
+        if db.reserva_tiene_uso(reserva_id):
+            return {"ok": False, "error": "Esa reserva ya tiene un uso registrado."}
+
+        equipo_id = reserva["equipo_id"]
         equipo = db.get_equipo(equipo_id)
-        if equipo is None:
-            return {"ok": False, "error": "El equipo no existe."}
         if equipo["responsable_id"] != registrado_por:
             return {"ok": False, "error": "Solo el responsable del equipo puede registrar el uso."}
 
         horas = round((fin - inicio).total_seconds() / 3600.0, 2)
         uso_id = db.registrar_uso(
-            equipo_id, registrado_por,
+            equipo_id, reserva_id, registrado_por,
             inicio.isoformat(timespec="seconds"), fin.isoformat(timespec="seconds"), horas,
         )
         return {"ok": True, "uso_id": uso_id, "horas": horas}

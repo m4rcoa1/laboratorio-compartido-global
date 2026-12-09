@@ -63,6 +63,9 @@ function mockApi() {
       { id: 1, equipo: "Espectrómetro MX-01", proyecto: "Genómica comparada (demo)", solicitante: "Marco Antonio Vásquez Cruz", solicitante_id: 2, equipo_responsable_id: 1, estado: "Confirmada", inicio_utc: "2026-12-01T10:00:00+00:00", fin_utc: "2026-12-01T12:00:00+00:00" },
       { id: 2, equipo: "Reactor CL-01", proyecto: "Genómica comparada (demo)", solicitante: "Vanesa Garcia Procopio", solicitante_id: 1, equipo_responsable_id: 3, estado: "Pendiente", inicio_utc: "2026-12-01T14:00:00+00:00", fin_utc: "2026-12-01T16:00:00+00:00" },
     ],
+    rechazar_reserva: async () => ({ ok: true }),
+    ejecutar_simulacion: async () => ({ ok: false, error: "Solo disponible en la app." }),
+    listar_simulaciones: async () => [],
     crear_reserva: async () => ({ ok: true, reserva_id: 99 }),
     confirmar_reserva: async () => ({ ok: true }),
     cancelar_reserva: async () => ({ ok: true }),
@@ -121,7 +124,7 @@ const VISTAS_POR_ROL = {
 
 const ACCIONES_POR_ROL = {
   investigador: ["crear_reserva", "cancelar_reserva"],
-  responsable:  ["crear_reserva", "confirmar_reserva", "cancelar_reserva", "registrar_uso"],
+  responsable:  ["crear_reserva", "confirmar_reserva", "rechazar_reserva", "cancelar_reserva", "registrar_uso"],
   docente:      ["cerrar_proyecto"],
   cliente:      [],
 };
@@ -216,6 +219,7 @@ const BADGE = {
   Pendiente: "tag--pendiente",
   Confirmada: "tag--confirmada",
   Cancelada: "tag--cancelada",
+  Rechazada: "tag--cancelada",
   Activo: "tag--activo",
   Cerrado: "tag--cerrado",
 };
@@ -363,7 +367,7 @@ async function cargarInicio() {
 
   const disponibles = equipos.filter((e) => e.estado === "disponible").length;
   $("stat-equipos").textContent = `${disponibles} / ${equipos.length}`;
-  $("stat-reservas").textContent = reservas.filter((r) => r.estado !== "Cancelada").length;
+  $("stat-reservas").textContent = reservas.filter((r) => ["Pendiente", "Confirmada"].includes(r.estado)).length;
   $("stat-proyectos").textContent = proyectos.filter((p) => p.estado === "Activo").length;
   const horas = reporte.reduce((s, f) => s + (f.horas_totales || 0), 0);
   $("stat-horas").textContent = horas.toFixed(1);
@@ -419,17 +423,17 @@ async function cargarReservas() {
     const esResponsable = r.equipo_responsable_id === state.usuario?.id;
     const esSolicitante = r.solicitante_id === state.usuario?.id;
     const showConfirmar = puede("confirmar_reserva") && esResponsable && r.estado === "Pendiente";
-    const showCancelar = puede("cancelar_reserva") && r.estado !== "Cancelada" && (esSolicitante || esResponsable);
+    const showCancelar = puede("cancelar_reserva") && ["Pendiente", "Confirmada"].includes(r.estado) && (esSolicitante || esResponsable);
     return `
     <tr>
       <td>${esc(r.equipo)}</td>
       <td>${esc(r.proyecto)}</td>
       <td>${esc(r.solicitante)}</td>
-      <td>${badge(r.estado)}</td>
-      <td>${fmtIso(r.inicio_utc)}</td>
-      <td>${fmtIso(r.fin_utc)}</td>
+      <td>${badge(r.estado)}${r.motivo_rechazo ? `<div class="meta">Motivo: ${esc(r.motivo_rechazo)}</div>` : ""}</td>
+      <td>${fmtIso(r.inicio_utc)}${(r.inicio_sedes || []).map((h) => `<div class="meta">${esc(h)}</div>`).join("")}</td>
+      <td>${fmtIso(r.fin_utc)}${(r.fin_sedes || []).map((h) => `<div class="meta">${esc(h)}</div>`).join("")}</td>
       <td>
-        ${showConfirmar ? `<button class="btn btn--soft btn--sm" data-confirmar="${r.id}">Confirmar</button> ` : ""}
+        ${showConfirmar ? `<button class="btn btn--soft btn--sm" data-confirmar="${r.id}">Confirmar</button> <button class="btn btn--ghost btn--sm" data-rechazar="${r.id}">Rechazar</button> ` : ""}
         ${showCancelar ? `<button class="btn btn--ghost btn--sm" data-cancelar="${r.id}">Cancelar</button>` : ""}
       </td>
     </tr>`;
@@ -437,6 +441,13 @@ async function cargarReservas() {
 
   body.querySelectorAll("[data-confirmar]").forEach((b) =>
     b.addEventListener("click", () => accion("confirmar_reserva", [parseInt(b.dataset.confirmar, 10), state.usuario?.id])));
+  body.querySelectorAll("[data-rechazar]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.rechazoId = parseInt(b.dataset.rechazar, 10);
+      $("rechazo-motivo").value = "";
+      $("rechazo-msg").textContent = "";
+      openModal("modal-rechazo");
+    }));
   body.querySelectorAll("[data-cancelar]").forEach((b) =>
     b.addEventListener("click", () => accion("cancelar_reserva", [parseInt(b.dataset.cancelar, 10), state.usuario?.id])));
 }
@@ -469,7 +480,37 @@ $("reserva-form").addEventListener("submit", async (e) => {
   }
 });
 
+$("rechazo-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await api.rechazar_reserva(state.rechazoId, state.usuario?.id, $("rechazo-motivo").value);
+  if (r.ok) {
+    closeModal("modal-rechazo");
+    toast("✔ Reserva rechazada.");
+    await cargarReservas();
+  } else {
+    setMsg("rechazo-msg", r.error || "Error", "err");
+  }
+});
+
+async function llenarSelectReservas(selectId) {
+  const reservas = (await api.listar_reservas()).filter((r) => r.estado === "Confirmada");
+  $(selectId).innerHTML = reservas.map((r) =>
+    `<option value="${r.id}">#${r.id} · ${esc(r.equipo)} · ${fmtIso(r.inicio_utc)} UTC</option>`).reverse().join("");
+}
+
+async function cargarHistorial() {
+  const filas = await api.listar_simulaciones();
+  $("sim-historial-body").innerHTML = filas.map((s) => `
+    <tr>
+      <td>${fmtIso(s.ejecutada_en)}</td><td>${esc(s.proyecto)}</td>
+      <td>#${s.reserva_id} · ${esc(s.equipo)}</td><td>${esc(s.usuario)}</td>
+      <td>${s.c0}</td><td>${s.r}</td><td>${s.t}</td><td>${s.resultado.toFixed(2)}</td>
+    </tr>`).join("") || '<tr><td colspan="8" class="meta">Sin ejecuciones.</td></tr>';
+}
+
 async function cargarSimulacion() {
+  await llenarSelectReservas("sim-reserva");
+  await cargarHistorial();
   const casos = await api.casos_referencia();
   const body = $("sim-casos-body");
   body.innerHTML = casos.map((c) => {
@@ -484,11 +525,14 @@ async function cargarSimulacion() {
 
 $("simulacion-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const r = await api.simular(
-    parseFloat($("sim-c0").value),
-    parseFloat($("sim-r").value),
-    parseInt($("sim-t").value, 10)
-  );
+  const r = await api.ejecutar_simulacion({
+    usuario_id: state.usuario?.id,
+    reserva_id: parseInt($("sim-reserva").value, 10),
+    c0: parseFloat($("sim-c0").value),
+    r: parseFloat($("sim-r").value),
+    t: parseInt($("sim-t").value, 10),
+  });
+  if (r.ok) await cargarHistorial();
   if (r.ok) {
     setMsg("sim-result", `${r.formula}  →  Cf = ${r.resultado.toFixed(2)} unidades  ·  valor exacto: ${r.resultado_exacto}`, "ok");
   } else {
@@ -517,16 +561,17 @@ async function cargarProyectos() {
 }
 
 async function cargarUso() {
-  await llenarSelectEquipos("uso-equipo");
+  await llenarSelectReservas("uso-reserva");
 
   const body = $("usos-body");
   const usos = await api.listar_usos();
   if (!usos.length) {
-    body.innerHTML = '<tr><td colspan="6" class="meta">Sin usos registrados todavía.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="meta">Sin usos registrados todavía.</td></tr>';
     return;
   }
   body.innerHTML = usos.map((u) => `
     <tr>
+      <td>${u.reserva_id ? "#" + u.reserva_id : "—"}</td>
       <td>${esc(u.equipo)}</td>
       <td>${esc(u.institucion)}</td>
       <td>${esc(u.registrador)}</td>
@@ -537,8 +582,8 @@ async function cargarUso() {
 }
 
 $("btn-registrar-uso").addEventListener("click", () => {
-  $("uso-inicio").value = defaultFecha(1, 10, 0);
-  $("uso-fin").value = defaultFecha(1, 12, 0);
+  $("uso-inicio").value = "";
+  $("uso-fin").value = "";
   $("uso-msg").textContent = "";
   openModal("modal-uso");
 });
@@ -547,7 +592,7 @@ $("uso-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.currentTarget;
   const data = {
-    equipo_id: parseInt($("uso-equipo").value, 10),
+    reserva_id: parseInt($("uso-reserva").value, 10),
     inicio: $("uso-inicio").value,
     fin: $("uso-fin").value,
     registrado_por: state.usuario?.id,

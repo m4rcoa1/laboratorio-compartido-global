@@ -34,7 +34,7 @@ CASOS_REFERENCIA = [
 ]
 
 # -- Estados -------------------------------------------------------------
-ESTADOS_RESERVA = ["Pendiente", "Confirmada", "Cancelada"]
+ESTADOS_RESERVA = ["Pendiente", "Confirmada", "Cancelada", "Rechazada"]
 ESTADOS_PROYECTO = ["Activo", "Cerrado"]
 ESTADOS_EQUIPO = ["disponible", "en_mantenimiento"]
 ROLES = ["investigador", "responsable", "docente", "cliente"]
