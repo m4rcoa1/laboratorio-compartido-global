@@ -5,7 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Laboratorio Compartido Global</title>
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .check-row {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 400;
+      text-align: left;
+    }
+    .check-row:hover { background: rgba(99, 102, 241, 0.08); }
+    .check-row input[type="checkbox"] {
+      width: 16px !important;
+      height: 16px !important;
+      margin: 0 !important;
+      flex-shrink: 0;
+    }
+    .panel { overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td {
+      padding: 9px 8px;
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+  </style>
 </head>
+
 <body>
 
   <!-- ============================ INICIO DE SESIÓN ============================ -->
@@ -225,7 +254,18 @@
           </div>
 
           <div class="panel">
-            <div class="panel__head"><h3>Ejecuciones guardadas</h3></div>
+            <div class="panel__head"><h3>Consultar resultados por proyecto (control de acceso)</h3></div>
+            <form id="consulta-resultados-form" class="form-grid">
+              <label>Proyecto a consultar
+                <select id="consulta-proyecto"></select>
+              </label>
+              <button type="submit" class="btn btn--soft">Consultar resultados</button>
+            </form>
+            <p id="consulta-resultados-msg" class="msg"></p>
+          </div>
+
+          <div class="panel">
+            <div class="panel__head"><h3>Ejecuciones guardadas (autorizadas)</h3></div>
             <table class="table">
               <thead><tr><th>Fecha (UTC)</th><th>Proyecto</th><th>Reserva</th><th>Usuario</th><th>C0</th><th>r (%)</th><th>t</th><th>Cf</th></tr></thead>
               <tbody id="sim-historial-body"></tbody>
@@ -244,9 +284,12 @@
         <!-- ============================ PROYECTOS ============================ -->
         <section id="view-proyectos" class="view">
           <div class="panel">
-            <div class="panel__head"><h3>Proyectos</h3></div>
+            <div class="panel__head">
+              <h3>Proyectos</h3>
+              <button class="btn btn--primary" id="btn-nuevo-proyecto"><i class="ico" data-icon="plus"></i>Nuevo proyecto</button>
+            </div>
             <table class="table">
-              <thead><tr><th>Nombre</th><th>Descripción</th><th>Estado</th><th>Participantes</th><th></th></tr></thead>
+              <thead><tr><th>Nombre</th><th>Descripción / Objetivo</th><th>Responsable</th><th>Estado</th><th>Participantes</th><th></th></tr></thead>
               <tbody id="proyectos-body"></tbody>
             </table>
           </div>
@@ -284,6 +327,76 @@
   </div>
 
   <!-- ============================ MODALES ============================ -->
+  <div class="modal" id="modal-proyecto" hidden>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3>Nuevo proyecto</h3>
+        <button class="modal__close" data-close>✕</button>
+      </div>
+      <form id="proyecto-form" class="form-stack">
+        <label>Nombre del proyecto
+          <input id="proy-nombre" type="text" maxlength="120" required />
+        </label>
+        <label>Descripción
+          <input id="proy-descripcion" type="text" maxlength="250" />
+        </label>
+        <label>Objetivo
+          <input id="proy-objetivo" type="text" maxlength="250" />
+        </label>
+        <div class="form-grid">
+          <label>Institución responsable
+            <select id="proy-institucion"></select>
+          </label>
+          <label>Investigador responsable
+            <select id="proy-responsable"></select>
+          </label>
+        </div>
+        <div>
+          <span class="meta">Participantes iniciales (autorizados):</span>
+          <div id="proy-participantes-list" class="form-stack" style="margin-top:6px;max-height:130px;overflow:auto;"></div>
+        </div>
+        <p id="proyecto-msg" class="msg"></p>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn btn--primary">Crear proyecto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-permisos" hidden>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3 id="permisos-titulo">Permisos de resultados</h3>
+        <button class="modal__close" data-close>✕</button>
+      </div>
+      <div class="form-stack">
+        <p class="meta">El responsable del proyecto decide qué participantes pueden consultar resultados de simulaciones.</p>
+        <form id="permiso-agregar-form" class="form-stack">
+          <label>Agregar / actualizar usuario
+            <select id="permiso-usuario"></select>
+          </label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <label class="check-row">
+              <input id="permiso-puede-resultados" type="checkbox" checked />
+              <span>Puede ver resultados</span>
+            </label>
+            <button type="submit" class="btn btn--primary">Guardar</button>
+          </div>
+        </form>
+        <table class="table">
+          <thead><tr><th>Participante</th><th>Rol</th><th>Ver resultados</th><th></th></tr></thead>
+          <tbody id="permisos-body"></tbody>
+        </table>
+        <p id="permisos-msg" class="msg"></p>
+        <div class="modal__foot">
+          <button type="button" class="btn btn--ghost" data-close>Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
   <div class="modal" id="modal-reserva" hidden>
     <div class="modal__card">
       <div class="modal__head">

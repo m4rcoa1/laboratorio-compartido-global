@@ -39,8 +39,9 @@ def main() -> None:
         js_api=api,
         width=1280,
         height=820,
-        min_size=(960, 620),
+        min_size=(480, 400),
     )
+
     webview.start(debug=debug)
 
 

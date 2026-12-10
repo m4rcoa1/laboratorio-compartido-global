@@ -7,7 +7,7 @@ from pathlib import Path
 from backend import db
 from backend.api import Api
 
-with tempfile.TemporaryDirectory() as carpeta:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as carpeta:
     api = Api()
     aprobadas = 0
     for intento in range(20):

@@ -1,13 +1,8 @@
 /* Frontend del prototipo Laboratorio Compartido Global.
  * Habla con el backend Python vía window.pywebview.api.
- * Incluye un mock para previsualizar el HTML en un navegador normal.
  */
 
 "use strict";
-
-// ---------------------------------------------------------------------------
-// Iconos (SVG stroke, estilo lucide)
-// ---------------------------------------------------------------------------
 
 const ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
@@ -29,10 +24,6 @@ function injectIcons() {
   });
 }
 
-// ---------------------------------------------------------------------------
-// API: puente pywebview (real) o mock (solo para previsualizar sin pywebview)
-// ---------------------------------------------------------------------------
-
 function mockApi() {
   const mockUsuarios = {
     "vanesa@lab.org": { nombre: "Vanesa Garcia Procopio", rol: "responsable" },
@@ -49,48 +40,32 @@ function mockApi() {
       const u = mockUsuarios[correo] || { nombre: "Vanesa Garcia Procopio", rol: "responsable" };
       return { ok: true, usuario: { ...u, correo, id: 1 } };
     },
-    get_catalogo: async () => [
-      { id: 1, nombre: "Espectrómetro MX-01", descripcion: "Análisis espectral UV-Vis", estado: "disponible", institucion: "Instituto de Biotecnología UTM", pais: "México", zona_horaria: "America/Mexico_City", responsable: "Vanesa Garcia Procopio" },
-      { id: 2, nombre: "Microscopio MX-02", descripcion: "Microscopía de fluorescencia", estado: "disponible", institucion: "Instituto de Biotecnología UTM", pais: "México", zona_horaria: "America/Mexico_City", responsable: "Vanesa Garcia Procopio" },
-      { id: 3, nombre: "Reactor CL-01", descripcion: "Reactor de síntesis a presión", estado: "disponible", institucion: "Centro de Física Aplicada", pais: "Chile", zona_horaria: "America/Santiago", responsable: "Responsable Chile" },
-      { id: 4, nombre: "Cromatógrafo CL-02", descripcion: "Cromatografía líquida HPLC", estado: "en_mantenimiento", institucion: "Centro de Física Aplicada", pais: "Chile", zona_horaria: "America/Santiago", responsable: "Responsable Chile" },
-      { id: 5, nombre: "Secuenciador ES-01", descripcion: "Secuenciación de nueva generación", estado: "disponible", institucion: "Instituto de Ciencias del Mar", pais: "España", zona_horaria: "Europe/Madrid", responsable: "Responsable España" },
-      { id: 6, nombre: "Centrífuga ES-02", descripcion: "Ultracentrífuga refrigerada", estado: "disponible", institucion: "Instituto de Ciencias del Mar", pais: "España", zona_horaria: "Europe/Madrid", responsable: "Responsable España" },
-    ],
+    listar_usuarios: async () => [],
+    get_catalogo: async () => [],
     get_instituciones: async () => [],
     zonas_horarias: async () => ({}),
-    listar_reservas: async () => [
-      { id: 1, equipo: "Espectrómetro MX-01", proyecto: "Genómica comparada (demo)", solicitante: "Marco Antonio Vásquez Cruz", solicitante_id: 2, equipo_responsable_id: 1, estado: "Confirmada", inicio_utc: "2026-12-01T10:00:00+00:00", fin_utc: "2026-12-01T12:00:00+00:00" },
-      { id: 2, equipo: "Reactor CL-01", proyecto: "Genómica comparada (demo)", solicitante: "Vanesa Garcia Procopio", solicitante_id: 1, equipo_responsable_id: 3, estado: "Pendiente", inicio_utc: "2026-12-01T14:00:00+00:00", fin_utc: "2026-12-01T16:00:00+00:00" },
-    ],
+    listar_reservas: async () => [],
     rechazar_reserva: async () => ({ ok: true }),
     ejecutar_simulacion: async () => ({ ok: false, error: "Solo disponible en la app." }),
     listar_simulaciones: async () => [],
+    consultar_resultados_proyecto: async () => ({ ok: false, error: "Solo disponible en la app." }),
     crear_reserva: async () => ({ ok: true, reserva_id: 99 }),
     confirmar_reserva: async () => ({ ok: true }),
     cancelar_reserva: async () => ({ ok: true }),
     simular: async (c0, r, t) => ({ ok: true, c0, r, t, resultado: +(c0 * Math.pow(1 + r / 100, t)).toFixed(2), resultado_exacto: c0 * Math.pow(1 + r / 100, t), formula: "Cf = C0 × (1 + r/100)^t" }),
-    casos_referencia: async () => [
-      { c0: 100, r: 10, t: 2, esperado: 121.0, calculado: 121.0 },
-      { c0: 50, r: 20, t: 2, esperado: 72.0, calculado: 72.0 },
-      { c0: 200, r: 50, t: 3, esperado: 675.0, calculado: 675.0 },
-    ],
-    listar_proyectos: async () => [{ id: 1, nombre: "Genómica comparada (demo)", descripcion: "Proyecto de ejemplo", estado: "Activo", participantes: 3 }],
+    casos_referencia: async () => [],
+    listar_proyectos: async () => [],
+    crear_proyecto: async () => ({ ok: true, proyecto_id: 2 }),
+    listar_participantes_proyecto: async () => [],
+    actualizar_permiso_resultados: async () => ({ ok: true }),
+    quitar_participante: async () => ({ ok: true }),
     cerrar_proyecto: async () => ({ ok: true }),
     registrar_uso: async () => ({ ok: true, horas: 2.0 }),
-    listar_usos: async () => [{ id: 1, equipo: "Espectrómetro MX-01", institucion: "Instituto de Biotecnología UTM", registrador: "Vanesa Garcia Procopio", inicio: "2026-12-01T10:00:00+00:00", fin: "2026-12-01T12:00:00+00:00", horas: 2.0 }],
-    reporte_por_institucion: async () => [
-      { nombre: "Instituto de Biotecnología UTM", pais: "México", usos: 1, horas_totales: 2.0 },
-      { nombre: "Centro de Física Aplicada", pais: "Chile", usos: 0, horas_totales: 0 },
-      { nombre: "Instituto de Ciencias del Mar", pais: "España", usos: 0, horas_totales: 0 },
-    ],
+    listar_usos: async () => [],
+    reporte_por_institucion: async () => [],
   };
 }
 
-// pywebview inyecta window.pywebview.api de forma asíncrona (en un hilo aparte),
-// después de que este script se ejecuta. Por eso resolvemos la API de forma
-// diferida: si ya está lista, la usamos; si no, esperamos el evento
-// 'pywebviewready'. El mock solo se usa al previsualizar en un navegador normal.
 const mock = mockApi();
 let realApi = null;
 
@@ -109,10 +84,10 @@ const api = new Proxy({}, {
   },
 });
 
-const state = { usuario: null };
+const state = { usuario: null, proyectoPermisosId: null };
 
 // ---------------------------------------------------------------------------
-// Permisos por rol (qué vistas y acciones puede usar cada perfil)
+// Permisos por rol
 // ---------------------------------------------------------------------------
 
 const VISTAS_POR_ROL = {
@@ -123,9 +98,9 @@ const VISTAS_POR_ROL = {
 };
 
 const ACCIONES_POR_ROL = {
-  investigador: ["crear_reserva", "cancelar_reserva"],
-  responsable:  ["crear_reserva", "confirmar_reserva", "rechazar_reserva", "cancelar_reserva", "registrar_uso"],
-  docente:      ["cerrar_proyecto"],
+  investigador: ["crear_reserva", "cancelar_reserva", "crear_proyecto"],
+  responsable:  ["crear_reserva", "confirmar_reserva", "rechazar_reserva", "cancelar_reserva", "registrar_uso", "crear_proyecto"],
+  docente:      ["cerrar_proyecto", "crear_proyecto"],
   cliente:      [],
 };
 
@@ -140,23 +115,20 @@ function vistasDelUsuario() {
 function aplicarPermisos() {
   const vistas = vistasDelUsuario();
 
-  // Ocultar items del menú que el rol no puede usar.
   document.querySelectorAll(".nav__item").forEach((b) => {
     b.classList.toggle("hidden", !vistas.includes(b.dataset.view));
   });
 
-  // Ocultar accesos del dashboard que lleven a vistas no permitidas.
   document.querySelectorAll(".hero__actions [data-goto]").forEach((b) => {
     b.classList.toggle("hidden", !vistas.includes(b.dataset.goto));
   });
 
-  // Panel "Reservas recientes" solo si puede ver reservas.
   const panelReservas = $("panel-reservas-recientes");
   if (panelReservas) panelReservas.classList.toggle("hidden", !vistas.includes("reservas"));
 
-  // Botones estáticos.
   $("btn-nueva-reserva").classList.toggle("hidden", !puede("crear_reserva"));
   $("btn-registrar-uso").classList.toggle("hidden", !puede("registrar_uso"));
+  $("btn-nuevo-proyecto").classList.toggle("hidden", !puede("crear_proyecto"));
 }
 
 // ---------------------------------------------------------------------------
@@ -167,7 +139,7 @@ const THEME_KEY = "lcg-theme";
 
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
-  try { localStorage.setItem(THEME_KEY, theme); } catch (_) { /* sin storage */ }
+  try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
   const btn = $("theme-toggle");
   if (btn) {
     btn.innerHTML = ICONS[theme === "dark" ? "sun" : "moon"];
@@ -177,7 +149,7 @@ function applyTheme(theme) {
 
 function initTheme() {
   let saved = "light";
-  try { saved = localStorage.getItem(THEME_KEY) || "light"; } catch (_) { /* sin storage */ }
+  try { saved = localStorage.getItem(THEME_KEY) || "light"; } catch (_) {}
   applyTheme(saved);
   $("theme-toggle").addEventListener("click", () => {
     const actual = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -233,7 +205,6 @@ function fmtIso(iso) {
   return iso.replace("T", " ").replace("+00:00", "").slice(0, 16);
 }
 
-// Fecha/hora por defecto para los datetime-local (días en el futuro).
 function defaultFecha(addDays, hora, min) {
   const d = new Date();
   d.setDate(d.getDate() + addDays);
@@ -260,7 +231,7 @@ const SUBTITULOS = {
   catalogo: "Los 6 equipos del consorcio y su disponibilidad",
   reservas: "Solicitudes, confirmación y cancelación de reservas",
   simulacion: "Modelo de crecimiento exponencial Cf = C0 × (1 + r/100)^t",
-  proyectos: "Proyectos científicos y su ciclo de vida",
+  proyectos: "Proyectos científicos, participantes y permisos de resultados",
   uso: "Registro del uso efectivo de los equipos",
   reportes: "Usos y horas atribuidos a cada institución",
 };
@@ -499,17 +470,19 @@ async function llenarSelectReservas(selectId) {
 }
 
 async function cargarHistorial() {
-  const filas = await api.listar_simulaciones();
+  const filas = await api.listar_simulaciones(state.usuario?.id);
   $("sim-historial-body").innerHTML = filas.map((s) => `
     <tr>
       <td>${fmtIso(s.ejecutada_en)}</td><td>${esc(s.proyecto)}</td>
       <td>#${s.reserva_id} · ${esc(s.equipo)}</td><td>${esc(s.usuario)}</td>
       <td>${s.c0}</td><td>${s.r}</td><td>${s.t}</td><td>${s.resultado.toFixed(2)}</td>
-    </tr>`).join("") || '<tr><td colspan="8" class="meta">Sin ejecuciones.</td></tr>';
+    </tr>`).join("") || '<tr><td colspan="8" class="meta">Sin ejecuciones autorizadas para tu usuario.</td></tr>';
 }
 
 async function cargarSimulacion() {
   await llenarSelectReservas("sim-reserva");
+  await llenarSelectProyectos("consulta-proyecto");
+  $("consulta-resultados-msg").textContent = "";
   await cargarHistorial();
   const casos = await api.casos_referencia();
   const body = $("sim-casos-body");
@@ -523,6 +496,17 @@ async function cargarSimulacion() {
   }).join("");
 }
 
+$("consulta-resultados-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const proyId = parseInt($("consulta-proyecto").value, 10);
+  const res = await api.consultar_resultados_proyecto(proyId, state.usuario?.id);
+  if (res.ok) {
+    setMsg("consulta-resultados-msg", `✔ Acceso concedido a "${res.proyecto}": ${res.simulaciones.length} ejecución(es) disponible(s).`, "ok");
+  } else {
+    setMsg("consulta-resultados-msg", res.error || "Acceso denegado.", "err");
+  }
+});
+
 $("simulacion-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const r = await api.ejecutar_simulacion({
@@ -532,33 +516,146 @@ $("simulacion-form").addEventListener("submit", async (e) => {
     r: parseFloat($("sim-r").value),
     t: parseInt($("sim-t").value, 10),
   });
-  if (r.ok) await cargarHistorial();
   if (r.ok) {
+    await cargarHistorial();
     setMsg("sim-result", `${r.formula}  →  Cf = ${r.resultado.toFixed(2)} unidades  ·  valor exacto: ${r.resultado_exacto}`, "ok");
   } else {
     setMsg("sim-result", r.error || "Error", "err");
   }
 });
 
+// ---------------------------------------------------------------------------
+// Proyectos y permisos de resultados (CP-02, CP-03, CP-21 a CP-26)
+// ---------------------------------------------------------------------------
+
 async function cargarProyectos() {
   const body = $("proyectos-body");
   const proyectos = await api.listar_proyectos();
   if (!proyectos.length) {
-    body.innerHTML = '<tr><td colspan="5" class="meta">Sin proyectos.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="meta">Sin proyectos.</td></tr>';
     return;
   }
   const cerrarVisible = puede("cerrar_proyecto");
-  body.innerHTML = proyectos.map((p) => `
+  body.innerHTML = proyectos.map((p) => {
+    const esResp = p.responsable_id === state.usuario?.id || state.usuario?.rol === "docente";
+    return `
     <tr>
-      <td>${esc(p.nombre)}</td>
-      <td>${esc(p.descripcion || "")}</td>
+      <td><strong>${esc(p.nombre)}</strong><div class="meta">${esc(p.institucion_nombre || "")}</div></td>
+      <td>${esc(p.descripcion || "")}${p.objetivo ? `<div class="meta">Obj: ${esc(p.objetivo)}</div>` : ""}</td>
+      <td>${esc(p.responsable_nombre || "—")}</td>
       <td>${badge(p.estado)}</td>
       <td>${p.participantes}</td>
-      <td>${p.estado === "Activo" && cerrarVisible ? `<button class="btn btn--ghost btn--sm" data-cerrar="${p.id}">Cerrar</button>` : "—"}</td>
-    </tr>`).join("");
+      <td>
+        ${esResp ? `<button class="btn btn--soft btn--sm" data-permisos="${p.id}" data-nombre="${esc(p.nombre)}">Permisos</button> ` : ""}
+        ${p.estado === "Activo" && (cerrarVisible || p.responsable_id === state.usuario?.id) ? `<button class="btn btn--ghost btn--sm" data-cerrar="${p.id}">Cerrar</button>` : ""}
+      </td>
+    </tr>`;
+  }).join("");
+
   body.querySelectorAll("[data-cerrar]").forEach((b) =>
     b.addEventListener("click", () => accion("cerrar_proyecto", [parseInt(b.dataset.cerrar, 10), state.usuario?.id])));
+  body.querySelectorAll("[data-permisos]").forEach((b) =>
+    b.addEventListener("click", () => abrirModalPermisos(parseInt(b.dataset.permisos, 10), b.dataset.nombre)));
 }
+
+$("btn-nuevo-proyecto").addEventListener("click", async () => {
+  const [instituciones, usuarios] = await Promise.all([api.get_instituciones(), api.listar_usuarios()]);
+  $("proy-institucion").innerHTML = instituciones.map((i) => `<option value="${i.id}">${esc(i.nombre)} (${esc(i.pais)})</option>`).join("");
+  const investigadores = usuarios.filter((u) => u.rol !== "cliente");
+  $("proy-responsable").innerHTML = investigadores.map((u) =>
+    `<option value="${u.id}" ${u.id === state.usuario?.id ? "selected" : ""}>${esc(u.nombre)} (${esc(u.rol)})</option>`).join("");
+  $("proy-participantes-list").innerHTML = investigadores.map((u) =>
+    `<label class="check-row">
+      <input type="checkbox" name="proy-part" value="${u.id}" ${u.id === state.usuario?.id ? "checked" : ""} />
+      <span>${esc(u.nombre)} · <span class="meta">${esc(u.pais || "")}</span></span>
+    </label>`).join("");
+  $("proy-nombre").value = "";
+  $("proy-descripcion").value = "";
+  $("proy-objetivo").value = "";
+  $("proyecto-msg").textContent = "";
+  openModal("modal-proyecto");
+});
+
+$("proyecto-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const seleccionados = Array.from(document.querySelectorAll('input[name="proy-part"]:checked')).map((c) => parseInt(c.value, 10));
+  const r = await api.crear_proyecto({
+    creador_id: state.usuario?.id,
+    nombre: $("proy-nombre").value,
+    descripcion: $("proy-descripcion").value,
+    objetivo: $("proy-objetivo").value,
+    institucion_id: parseInt($("proy-institucion").value, 10),
+    responsable_id: parseInt($("proy-responsable").value, 10),
+    participantes_ids: seleccionados,
+  });
+  if (r.ok) {
+    closeModal("modal-proyecto");
+    toast("✔ Proyecto creado en estado Activo.");
+    await cargarProyectos();
+    await cargarInicio();
+  } else {
+    setMsg("proyecto-msg", r.error || "Error", "err");
+  }
+});
+
+async function abrirModalPermisos(proyectoId, nombreProyecto) {
+  state.proyectoPermisosId = proyectoId;
+  $("permisos-titulo").textContent = `Permisos · ${nombreProyecto}`;
+  $("permisos-msg").textContent = "";
+  const usuarios = (await api.listar_usuarios()).filter((u) => u.rol !== "cliente");
+  $("permiso-usuario").innerHTML = usuarios.map((u) => `<option value="${u.id}">${esc(u.nombre)} (${esc(u.correo)})</option>`).join("");
+  await refrescarTablaPermisos();
+  openModal("modal-permisos");
+}
+
+async function refrescarTablaPermisos() {
+  const parts = await api.listar_participantes_proyecto(state.proyectoPermisosId);
+  $("permisos-body").innerHTML = parts.map((p) => `
+    <tr>
+      <td>${esc(p.nombre)}<div class="meta">${esc(p.correo)}</div></td>
+      <td>${esc(p.rol)}</td>
+      <td>${p.puede_resultados ? '<span class="tag tag--confirmada">Autorizado</span>' : '<span class="tag tag--cancelada">Sin acceso</span>'}</td>
+      <td>
+        <button class="btn btn--soft btn--sm" data-toggle-res="${p.usuario_id}" data-actual="${p.puede_resultados}">${p.puede_resultados ? "Revocar" : "Autorizar"}</button>
+        <button class="btn btn--ghost btn--sm" data-quitar-part="${p.usuario_id}">Quitar</button>
+      </td>
+    </tr>`).join("") || '<tr><td colspan="4" class="meta">Sin participantes.</td></tr>';
+
+  $("permisos-body").querySelectorAll("[data-toggle-res]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const uid = parseInt(b.dataset.toggleRes, 10);
+      const nuevo = b.dataset.actual === "1" ? false : true;
+      const r = await api.actualizar_permiso_resultados(state.proyectoPermisosId, state.usuario?.id, uid, nuevo);
+      if (r.ok) { await refrescarTablaPermisos(); toast("✔ Permiso actualizado."); }
+      else setMsg("permisos-msg", r.error || "Error", "err");
+    }));
+
+  $("permisos-body").querySelectorAll("[data-quitar-part]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const uid = parseInt(b.dataset.quitarPart, 10);
+      const r = await api.quitar_participante(state.proyectoPermisosId, state.usuario?.id, uid);
+      if (r.ok) { await refrescarTablaPermisos(); await cargarProyectos(); toast("✔ Participante eliminado."); }
+      else setMsg("permisos-msg", r.error || "Error", "err");
+    }));
+}
+
+$("permiso-agregar-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const uid = parseInt($("permiso-usuario").value, 10);
+  const puedeVer = $("permiso-puede-resultados").checked;
+  const r = await api.actualizar_permiso_resultados(state.proyectoPermisosId, state.usuario?.id, uid, puedeVer);
+  if (r.ok) {
+    await refrescarTablaPermisos();
+    await cargarProyectos();
+    toast("✔ Participante y permiso guardados.");
+  } else {
+    setMsg("permisos-msg", r.error || "Error", "err");
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Uso efectivo y reportes
+// ---------------------------------------------------------------------------
 
 async function cargarUso() {
   await llenarSelectReservas("uso-reserva");
@@ -667,6 +764,5 @@ injectIcons();
 initTheme();
 $("topbar-date").textContent = new Date().toLocaleDateString("es-MX", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
-// Capturar errores no controlados y mostrarlos (útil para depurar).
 window.addEventListener("error", (e) => toast("⚠ Error: " + (e.message || "desconocido")));
 window.addEventListener("unhandledrejection", (e) => toast("⚠ Error: " + (e.reason?.message || e.reason || "desconocido")));

@@ -1,15 +1,4 @@
-"""Capa de negocio expuesta al frontend (HTML/JS) vía pywebview.
-
-Cada método de la clase Api se vuelve llamable desde JavaScript como
-`await window.pywebview.api.<metodo>(...)`.
-
-ESTADO: CASCARÓN.
-  - La base de datos, el seed, las lecturas básicas (catálogo, proyectos,
-    reservas, reporte) y el motor de simulación YA funcionan.
-  - Las operaciones que aplican las reglas de negocio de la minuta quedan
-    como stubs: el docstring contiene la especificación exacta y el cuerpo
-    un TODO para implementarlas.
-"""
+"""Capa de negocio expuesta al frontend (HTML/JS) vía pywebview."""
 
 from __future__ import annotations
 
@@ -21,19 +10,11 @@ from . import db
 from .config import C0_MIN, DECIMALES_MOSTRADOS, R_MAX, R_MIN, T_MAX, T_MIN
 
 
-# ---------------------------------------------------------------------------
-# Utilidades de tiempo / zona horaria
-# ---------------------------------------------------------------------------
-
 def ahora_utc_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def a_local(utc_iso: str, zona: str) -> str:
-    """Convierte una fecha/hora UTC (ISO) a la zona horaria indicada.
-
-    Regla de la minuta: guardar en UTC y mostrar en la zona de la sede del equipo.
-    """
     dt = datetime.fromisoformat(utc_iso)
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
@@ -41,17 +22,11 @@ def a_local(utc_iso: str, zona: str) -> str:
 
 
 def parse_utc(value: str) -> datetime:
-    """Convierte el valor del input datetime-local ("YYYY-MM-DDTHH:MM") a un
-    datetime aware en UTC (los horarios se capturan/guardan en UTC)."""
     s = (value or "").strip()
     if not s:
         raise ValueError("fecha/hora vacía")
     return datetime.strptime(s, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
 
-
-# ---------------------------------------------------------------------------
-# API
-# ---------------------------------------------------------------------------
 
 class Api:
     """Interfaz Python <-> JavaScript del prototipo."""
@@ -59,23 +34,23 @@ class Api:
     # ------------------------------ Sesión ---------------------------------
 
     def login(self, correo: str, clave: str) -> dict:
-        """Inicio de sesión simple (didáctico). Devuelve los datos del usuario."""
         usuario = db.buscar_usuario_por_correo(correo)
         if usuario and db.verificar_clave(clave, usuario["password_hash"]):
             return {"ok": True, "usuario": {**usuario, "password_hash": None}}
         return {"ok": False, "error": "Credenciales inválidas."}
 
+    def listar_usuarios(self) -> list[dict]:
+        return db.listar_usuarios()
+
     # ----------------------------- Catálogo --------------------------------
 
     def get_catalogo(self) -> list[dict]:
-        """Catálogo de los 6 equipos con institución y responsable. (FUNCIONA)"""
         return db.listar_equipos()
 
     def get_instituciones(self) -> list[dict]:
         return db.listar_instituciones()
 
     def zonas_horarias(self) -> dict:
-        """Mapa país -> zona horaria, para la UI."""
         return {i["pais"]: i["zona_horaria"] for i in db.listar_instituciones()}
 
     # --------------------------- Reservaciones -----------------------------
@@ -94,7 +69,6 @@ class Api:
         return reservas
 
     def rechazar_reserva(self, reserva_id: int, usuario_id: int, motivo: str) -> dict:
-        """Rechaza una reserva Pendiente. Solo el responsable, con motivo obligatorio."""
         reserva = db.get_reserva(reserva_id)
         if reserva is None:
             return {"ok": False, "error": "La reserva no existe."}
@@ -110,14 +84,6 @@ class Api:
         return {"ok": True}
 
     def crear_reserva(self, data: dict) -> dict:
-        """Crea una solicitud de reserva en estado Pendiente.
-
-        Reglas aplicadas:
-        - Horarios se guardan en UTC.
-        - Solo un participante autorizado de un proyecto Activo puede solicitar.
-        - fin debe ser mayor que inicio.
-        - El equipo debe existir y estar disponible.
-        """
         try:
             solicitante_id = int(data["solicitante_id"])
             equipo_id = int(data["equipo_id"])
@@ -152,9 +118,6 @@ class Api:
         return {"ok": True, "reserva_id": reserva_id}
 
     def confirmar_reserva(self, reserva_id: int, usuario_id: int) -> dict:
-        """Confirma una reserva Pendiente. Solo el responsable del equipo puede
-        confirmar. Impide el traslape con otra Confirmada (incluso ante
-        confirmaciones simultáneas, vía transacción BEGIN IMMEDIATE)."""
         reserva = db.get_reserva(reserva_id)
         if reserva is None:
             return {"ok": False, "error": "La reserva no existe."}
@@ -169,9 +132,6 @@ class Api:
         return {"ok": True}
 
     def cancelar_reserva(self, reserva_id: int, usuario_id: int) -> dict:
-        """Cancela una reserva. Pueden hacerlo el solicitante o el responsable del
-        equipo. Una reserva Confirmada solo se puede cancelar antes de comenzar.
-        El historial conserva quién y cuándo (cancelada_por / cancelada_en)."""
         reserva = db.get_reserva(reserva_id)
         if reserva is None:
             return {"ok": False, "error": "La reserva no existe."}
@@ -194,12 +154,6 @@ class Api:
     # ----------------------------- Simulación ------------------------------
 
     def simular(self, c0: float, r: float, t: int) -> dict:
-        """Cf = C0 × (1 + r/100)^t. (FUNCIONA)
-
-        Validaciones: t en [0, 3650] (días), r en [0, 100] (%), C0 >= 0.
-        Si t == 0, resultado = C0. Cálculo con precisión completa; redondeo a
-        2 decimales solo para mostrar (campo `resultado`).
-        """
         c0 = float(c0)
         r = float(r)
         t = int(t)
@@ -227,7 +181,6 @@ class Api:
         }
 
     def ejecutar_simulacion(self, data: dict) -> dict:
-        """Calcula y guarda la ejecución ligada a proyecto, reserva y usuario."""
         try:
             usuario_id = int(data["usuario_id"])
             reserva_id = int(data["reserva_id"])
@@ -247,11 +200,23 @@ class Api:
             db.guardar_simulacion(proyecto["id"], reserva_id, usuario_id, c0, r, t, res["resultado"])
         return res
 
-    def listar_simulaciones(self) -> list[dict]:
-        return db.listar_simulaciones()
+    def listar_simulaciones(self, usuario_id: int | None = None) -> list[dict]:
+        return db.listar_simulaciones(usuario_id=usuario_id)
+
+    def consultar_resultados_proyecto(self, proyecto_id: int, usuario_id: int) -> dict:
+        """Valida permisos granulares del proyecto antes de devolver resultados (CP-21 a CP-26)."""
+        proyecto = db.get_proyecto(proyecto_id)
+        if proyecto is None:
+            return {"ok": False, "error": "El proyecto no existe."}
+        if not db.puede_consultar_resultados(proyecto_id, usuario_id):
+            return {
+                "ok": False,
+                "error": "ERR-001 · Acceso denegado: no estás autorizado por el responsable para consultar los resultados de este proyecto.",
+            }
+        sims = db.listar_simulaciones(usuario_id=usuario_id, proyecto_id=proyecto_id)
+        return {"ok": True, "proyecto": proyecto["nombre"], "simulaciones": sims}
 
     def casos_referencia(self) -> list[dict]:
-        """Casos de validación oficiales del motor (minuta)."""
         from .config import CASOS_REFERENCIA
 
         out = []
@@ -265,16 +230,67 @@ class Api:
     def listar_proyectos(self) -> list[dict]:
         return db.listar_proyectos()
 
-    def cerrar_proyecto(self, proyecto_id: int, usuario_id: int) -> dict:
-        """Cierra un proyecto (solo lectura). Antes de cerrar, exige que no queden
-        reservas Pendientes/Confirmadas vigentes. Solo docente o responsable."""
-        usuario = db.get_usuario(usuario_id)
-        if usuario is None or usuario["rol"] not in ("docente", "responsable"):
-            return {"ok": False, "error": "Solo un docente o un responsable puede cerrar el proyecto."}
+    def crear_proyecto(self, data: dict) -> dict:
+        """Crea un nuevo proyecto Activo con responsable y participantes (CP-02, CP-03)."""
+        nombre = (data.get("nombre") or "").strip()
+        descripcion = (data.get("descripcion") or "").strip()
+        objetivo = (data.get("objetivo") or "").strip()
+        if not nombre:
+            return {"ok": False, "error": "El nombre del proyecto es obligatorio."}
+        try:
+            creador_id = int(data["creador_id"])
+            institucion_id = int(data["institucion_id"])
+            responsable_id = int(data.get("responsable_id") or creador_id)
+            participantes_ids = [int(x) for x in (data.get("participantes_ids") or [])]
+        except (KeyError, TypeError, ValueError):
+            return {"ok": False, "error": "Datos de proyecto incompletos o inválidos."}
 
+        creador = db.get_usuario(creador_id)
+        if creador is None or creador["rol"] == "cliente":
+            return {"ok": False, "error": "Tu rol no puede crear proyectos."}
+
+        proy_id = db.crear_proyecto(
+            nombre, descripcion, objetivo, institucion_id, responsable_id, participantes_ids
+        )
+        return {"ok": True, "proyecto_id": proy_id}
+
+    def listar_participantes_proyecto(self, proyecto_id: int) -> list[dict]:
+        return db.listar_participantes_proyecto(proyecto_id)
+
+    def actualizar_permiso_resultados(
+        self, proyecto_id: int, actor_id: int, usuario_id: int, puede_resultados: bool
+    ) -> dict:
+        """Solo el responsable del proyecto (o docente) autoriza/revoca acceso a resultados."""
         proyecto = db.get_proyecto(proyecto_id)
         if proyecto is None:
             return {"ok": False, "error": "El proyecto no existe."}
+        actor = db.get_usuario(actor_id)
+        if proyecto["responsable_id"] != actor_id and (actor is None or actor["rol"] != "docente"):
+            return {"ok": False, "error": "Solo el responsable del proyecto puede gestionar permisos."}
+        if usuario_id == proyecto["responsable_id"] and not puede_resultados:
+            return {"ok": False, "error": "No puedes quitar acceso al responsable del proyecto."}
+        db.guardar_participante_permiso(proyecto_id, usuario_id, 1 if puede_resultados else 0)
+        return {"ok": True}
+
+    def quitar_participante(self, proyecto_id: int, actor_id: int, usuario_id: int) -> dict:
+        proyecto = db.get_proyecto(proyecto_id)
+        if proyecto is None:
+            return {"ok": False, "error": "El proyecto no existe."}
+        if proyecto["responsable_id"] != actor_id:
+            return {"ok": False, "error": "Solo el responsable del proyecto puede quitar participantes."}
+        if usuario_id == proyecto["responsable_id"]:
+            return {"ok": False, "error": "No se puede quitar al responsable del proyecto."}
+        db.quitar_participante_proyecto(proyecto_id, usuario_id)
+        return {"ok": True}
+
+    def cerrar_proyecto(self, proyecto_id: int, usuario_id: int) -> dict:
+        usuario = db.get_usuario(usuario_id)
+        proyecto = db.get_proyecto(proyecto_id)
+        if proyecto is None:
+            return {"ok": False, "error": "El proyecto no existe."}
+        es_resp_proy = proyecto["responsable_id"] == usuario_id
+        if usuario is None or (usuario["rol"] not in ("docente", "responsable") and not es_resp_proy):
+            return {"ok": False, "error": "Solo un docente o el responsable pueden cerrar el proyecto."}
         if proyecto["estado"] == "Cerrado":
             return {"ok": False, "error": "El proyecto ya está cerrado."}
 
@@ -288,9 +304,6 @@ class Api:
     # ------------------------ Uso efectivo y reportes ----------------------
 
     def registrar_uso(self, data: dict) -> dict:
-        """Registra el uso efectivo de un equipo. Solo el RESPONSABLE del equipo
-        puede hacerlo, con la hora real de inicio y fin. Una reserva Confirmada
-        por sí sola NO cuenta como uso."""
         try:
             registrado_por = int(data["registrado_por"])
             reserva_id = int(data["reserva_id"])
@@ -327,10 +340,7 @@ class Api:
         return {"ok": True, "uso_id": uso_id, "horas": horas}
 
     def listar_usos(self) -> list[dict]:
-        """Usos efectivos registrados. (FUNCIONA)"""
         return db.listar_usos()
 
     def reporte_por_institucion(self) -> list[dict]:
-        """Número de usos y horas totales, atribuidos a la institución DUEÑA del
-        equipo. (FUNCIONA sobre los datos seed)"""
         return db.reporte_uso_por_institucion()
